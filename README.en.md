@@ -12,7 +12,7 @@ Project Launchpad builds a project list from your VS Code history. Enter part of
 2. Press `/` to focus the search box, or expand a host to browse its projects. Press `Esc` to clear the search.
 3. Select a project to open it. If a workspace is missing from your history, use **Open Workspace** to select a saved `.code-workspace` file. VS Code loads its folders and settings together.
 
-The interface and commands currently use Simplified Chinese. This guide uses English names for the controls.
+Project Launchpad follows the VS Code display language. It supports English and Simplified Chinese and uses English for other languages. To switch, run **Configure Display Language** in the Command Palette, select a language, and restart VS Code when prompted. Your favorites, host names, and custom icons stay the same.
 
 ## Organize your projects
 

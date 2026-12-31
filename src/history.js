@@ -76,7 +76,7 @@ function projectFromUri(raw, source = 'history') {
   };
 
   if (parts.scheme === 'file') {
-    return { ...project, kind: 'local', host: '本地' };
+    return { ...project, kind: 'local', host: '' };
   }
 
   if (parts.scheme === 'vscode-remote') {
@@ -84,7 +84,7 @@ function projectFromUri(raw, source = 'history') {
     return {
       ...project,
       kind: sshMatch && parts.authority.startsWith('ssh-remote+') ? 'ssh' : 'otherRemote',
-      host: sshMatch ? decodeSshHost(sshMatch[1]) : parts.authority || '其他远程',
+      host: sshMatch ? decodeSshHost(sshMatch[1]) : parts.authority,
       authority: parts.authority
     };
   }

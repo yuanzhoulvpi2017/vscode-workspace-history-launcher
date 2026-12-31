@@ -1,33 +1,40 @@
 'use strict';
 
 const { randomBytes } = require('crypto');
+const { createI18n } = require('./i18n');
 const { palette } = require('./colors');
 const { symbols } = require('./icons');
 
-function dashboardHtml(cspSource, asset, sidebar = false) {
+function dashboardHtml(cspSource, asset, sidebar = false, i18n = createI18n()) {
+  const { locale, t, messages } = i18n;
+  const tr = key => t(key).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;');
+  const strings = Object.fromEntries(Object.entries(messages).filter(([key]) =>
+    key.startsWith('ui.') || key.startsWith('command.') || key === 'group.open'
+  ));
   const nonce = randomBytes(16).toString('base64');
   const rules = palette.map(({ key, id, light, dark }) => {
     const variable = '--vscode-' + id.replaceAll('.', '-');
     return `[data-tone="${key}"] { --tone: var(${variable}, ${dark}); }
       :is(.vscode-light, .vscode-high-contrast-light) [data-tone="${key}"] { --tone: var(${variable}, ${light}); }`;
   }).join('\n');
-  const swatches = palette.map(({ key, label }) =>
-    `<button type="button" data-tone="${key}" title="${label}" aria-label="${label}" aria-pressed="false"></button>`
-  ).join('');
+  function choice(attribute, key, label) {
+    return `<button type="button" data-${attribute}="${key}" title="${label}" aria-label="${label}" aria-pressed="false"></button>`;
+  }
 
-  const glyphs = Object.entries(symbols).map(([key, label]) =>
-    `<button type="button" data-icon="${key}" title="${label}" aria-label="${label}" aria-pressed="false"></button>`
-  ).join('');
+  const swatches = palette.map(({ key }) => choice('tone', key, tr('color.' + key))).join('');
+  const glyphs = symbols.map(key => choice('icon', key, tr('icon.' + key))).join('');
 
   return `<!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="${locale}">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: ${cspSource}; style-src ${cspSource} 'nonce-${nonce}'; script-src 'nonce-${nonce}';">
-  <title>项目启动台</title>
+  <title>${tr('displayName')}</title>
   <style nonce="${nonce}">${rules}</style>
   <link rel="stylesheet" href="${asset('dashboard.css')}">
+  <script nonce="${nonce}" id="messages" type="application/json">${JSON.stringify(strings).replaceAll('<', '\\u003c')}</script>
+  <script nonce="${nonce}" src="${asset('i18n.js')}" defer></script>
   <script nonce="${nonce}" src="${asset('layout.js')}" defer></script>
   <script nonce="${nonce}" src="${asset('dashboard.js')}" defer></script>
 </head>
@@ -35,70 +42,71 @@ function dashboardHtml(cspSource, asset, sidebar = false) {
   <main class="page">
     <header class="hero">
       <div class="brand"><img src="${asset('icon.png')}" alt="" width="44" height="44">
-        <div><h1>项目启动台</h1><div class="summary" id="summary"></div></div>
+        <div><h1>${tr('displayName')}</h1><div class="summary" id="summary"></div></div>
       </div>
       <div class="commands">
-        <button id="colors" data-icon="palette" title="设置颜色、图标和表情">外观</button>
-        <button id="open-workspace" data-icon="workspace" title="选择 .code-workspace 文件">打开工作区</button>
+        <button id="colors" data-icon="palette" title="${tr('ui.appearanceHint')}" aria-label="${tr('ui.appearance')}"><span>${tr('ui.appearance')}</span></button>
+        <button id="open-workspace" data-icon="workspace" title="${tr('ui.workspaceHint')}">${tr('ui.openWorkspace')}</button>
       </div>
     </header>
     <div class="layout">
-      <aside class="directory" aria-label="分组目录">
-        <nav id="modules" aria-label="快捷分组"></nav>
-        <h2 id="locations-title">位置</h2>
+      <aside class="directory" aria-label="${tr('ui.directory')}">
+        <nav id="modules" aria-label="${tr('ui.shortcuts')}"></nav>
+        <h2 id="locations-title">${tr('ui.locations')}</h2>
         <nav id="locations" aria-labelledby="locations-title"></nav>
       </aside>
       <div class="main-content">
         <div class="toolbar">
           <label class="search-box" data-icon="search">
-            <input id="search" type="search" placeholder="搜索名称、主机或路径" aria-label="搜索名称、主机或路径" ${sidebar ? '' : 'autofocus'}>
+            <input id="search" type="search" placeholder="${tr(sidebar ? 'ui.searchCompact' : 'ui.search')}"
+              title="${tr('ui.search')}" aria-label="${tr('ui.search')}" ${sidebar ? '' : 'autofocus'}>
             <kbd>/</kbd>
           </label>
-          <select id="sort" aria-label="排序方式">
-            <option value="recent">最近打开优先</option>
-            <option value="name">按名称排序</option>
+          <select id="sort" aria-label="${tr('ui.sort')}">
+            <option value="recent">${tr('ui.sortRecent')}</option>
+            <option value="name">${tr('ui.sortName')}</option>
           </select>
-          <select id="filter" aria-label="路径类型">
-            <option value="all">全部路径</option>
-            <option value="pinned">仅收藏</option>
-            <option value="workspace">仅工作区</option>
-            <option value="local">仅本地</option>
-            <option value="remote">仅远程</option>
+          <select id="filter" aria-label="${tr('ui.filter')}">
+            <option value="all">${tr('ui.all')}</option>
+            <option value="pinned">${tr('ui.pinned')}</option>
+            <option value="workspace">${tr('ui.workspace')}</option>
+            <option value="local">${tr('ui.local')}</option>
+            <option value="remote">${tr('ui.remote')}</option>
           </select>
-          <button id="refresh" data-icon="refresh" title="刷新项目启动台" aria-label="刷新项目启动台"></button>
+          <button id="refresh" data-icon="refresh" title="${tr('ui.refresh')}" aria-label="${tr('ui.refresh')}"></button>
         </div>
-        <div id="content" aria-label="项目列表">正在读取项目记录…</div>
+        <div id="content" aria-label="${tr('ui.list')}">${tr('ui.loading')}</div>
       </div>
     </div>
     <div id="notice" role="status"></div>
   </main>
-  <div id="item-menu" role="group" aria-label="项目操作" hidden></div>
+  <div id="item-menu" role="group" aria-label="${tr('ui.actions')}" hidden></div>
   <dialog id="picker" aria-labelledby="picker-title">
     <form method="dialog">
       <header>
-        <h2 id="picker-title">自定义外观</h2>
-        <button data-icon="close" title="关闭" aria-label="关闭"></button>
+        <h2 id="picker-title">${tr('ui.customize')}</h2>
+        <button data-icon="close" title="${tr('ui.close')}" aria-label="${tr('ui.close')}"></button>
       </header>
       <label class="target">
         <span id="sample" class="disc"></span>
-        <select id="target" aria-label="选择分组、主机或项目"></select>
+        <select id="target" aria-label="${tr('ui.chooseTarget')}"></select>
       </label>
       <div id="color-section">
-        <div class="choice-header">颜色<button type="button" id="reset-color">恢复默认色</button></div>
-        <div id="swatches" role="group" aria-label="选择颜色">${swatches}</div>
+        <div class="choice-header">${tr('ui.color')}<button type="button" id="reset-color">${tr('ui.resetColor')}</button></div>
+        <div id="swatches" role="group" aria-label="${tr('ui.chooseColor')}">${swatches}</div>
       </div>
-      <div class="choice-header">图标<button type="button" id="reset-icon">恢复默认图标</button></div>
-      <div id="symbols" role="group" aria-label="选择图标">${glyphs}</div>
-      <div id="emoji-presets" role="group" aria-label="常用表情"></div>
+      <div class="choice-header">${tr('ui.icon')}<button type="button" id="reset-icon">${tr('ui.resetIcon')}</button></div>
+      <div id="symbols" role="group" aria-label="${tr('ui.chooseIcon')}">${glyphs}</div>
+      <div id="emoji-presets" role="group" aria-label="${tr('ui.presets')}"></div>
       <div class="emoji-row">
-        <input type="text" id="emoji" placeholder="粘贴表情，如 🚀" aria-label="输入一个表情" maxlength="32">
-        <button type="button" id="apply-emoji">使用</button>
-        <button type="button" id="upload" title="从本机选择 PNG、JPEG 或 WebP，最大 4 MB">选图片</button>
+        <input type="text" id="emoji" placeholder="${tr('ui.pasteEmoji')}" aria-label="${tr('ui.enterEmoji')}" maxlength="32">
+        <button type="button" id="apply-emoji">${tr('ui.apply')}</button>
+        <button type="button" id="upload" title="${tr('ui.uploadHint')}">${tr('ui.upload')}</button>
       </div>
-      <div class="picker-hint" role="status" id="hint">图片只在本机保存</div>
+      <div class="picker-hint" role="status" id="hint">${tr('ui.imagePrivacy')}</div>
       <footer>
-        <span>更改自动保存</span>
-        <button class="primary">完成</button>
+        <span>${tr('ui.autoSave')}</span>
+        <button class="primary">${tr('ui.done')}</button>
       </footer>
     </form>
   </dialog>

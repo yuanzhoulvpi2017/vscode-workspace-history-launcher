@@ -15,7 +15,7 @@ test('parses a local folder URI', () => {
     isWorkspace: false,
     path: '/Users/test/New project',
     kind: 'local',
-    host: '本地',
+    host: '',
     source: 'history'
   });
 });

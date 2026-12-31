@@ -2,6 +2,7 @@
 
 const fs = require('fs');
 const vscode = require('vscode');
+const { createI18n } = require('./src/i18n');
 const { dashboardHtml } = require('./src/dashboard');
 const { GroupColors } = require('./src/colors');
 const { imageType, setIcon, getIcons } = require('./src/icons');
@@ -18,7 +19,9 @@ function savedUris(state, key) {
 
 async function activate(context) {
   const state = context.globalState;
-  const colors = new GroupColors(state);
+  const i18n = createI18n(vscode.env.language);
+  const { t } = i18n;
+  const colors = new GroupColors(state, i18n);
   const media = vscode.Uri.joinPath(context.extensionUri, 'media');
   const views = new Set();
   let projects = [];
@@ -71,7 +74,7 @@ async function activate(context) {
       watchHistory(forceWatch);
       const settings = config();
       const current = vscode.workspace.workspaceFile?.toString();
-      if (!storageFile && !current) throw new Error('没有找到 VS Code globalStorage/storage.json');
+      if (!storageFile && !current) throw new Error(t('error.storageMissing'));
       const history = storageFile ? readStorageFile(storageFile, current) : parseStorage({}, new Map(), current);
       const hidden = savedUris(state, HIDDEN);
       const include = {
@@ -81,10 +84,10 @@ async function activate(context) {
       const workspaces = settings.get('includeWorkspaces', true);
       projects = history.filter(p => include[p.kind] && (workspaces || !p.isWorkspace) && !hidden.has(projectKey(p.uri)))
         .map(p => ({ ...p, iconId: 'project:' + projectKey(p.uri) }));
-      colors.load(projects).catch(error => vscode.window.showWarningMessage('无法保存主机配色：' + error.message));
+      colors.load(projects).catch(error => vscode.window.showWarningMessage(t('error.saveColors', { detail: error.message })));
       update();
     } catch (error) {
-      if (showErrors) vscode.window.showErrorMessage('读取项目历史失败：' + error.message);
+      if (showErrors) vscode.window.showErrorMessage(t('error.readHistory', { detail: error.message }));
       // Keep the last good snapshot if VS Code is rewriting storage.json.
       update();
     }
@@ -96,14 +99,14 @@ async function activate(context) {
       await vscode.commands.executeCommand('vscode.openFolder', vscode.Uri.parse(project.uri),
         { forceNewWindow: config().get('openInNewWindow', true) });
     } catch (error) {
-      vscode.window.showErrorMessage('打开失败：' + error.message);
+      vscode.window.showErrorMessage(t('error.open', { detail: error.message }));
     }
   }
 
   async function openWorkspace() {
     const files = await vscode.window.showOpenDialog({
-      title: '打开工作区文件', canSelectFiles: true, canSelectFolders: false, canSelectMany: false,
-      filters: { 'VS Code 工作区': ['code-workspace'] }
+      title: t('dialog.workspace'), canSelectFiles: true, canSelectFolders: false, canSelectMany: false,
+      filters: { [t('dialog.workspaceFilter')]: ['code-workspace'] }
     });
     if (files?.length) await openProject({ uri: files[0].toString() });
   }
@@ -121,8 +124,8 @@ async function activate(context) {
   async function hide(project) {
     if (!project?.uri) return;
     const answer = await vscode.window.showWarningMessage(
-      '从启动台隐藏“' + project.name + '”？不会删除任何文件。', { modal: true }, '隐藏');
-    if (answer !== '隐藏') return;
+      t('dialog.hideConfirm', { name: project.name }), { modal: true }, t('dialog.hide'));
+    if (answer !== t('dialog.hide')) return;
     const hidden = savedUris(state, HIDDEN);
     hidden.set(projectKey(project.uri), project.uri);
     await state.update(HIDDEN, [...hidden.values()]);
@@ -130,28 +133,31 @@ async function activate(context) {
   }
 
   async function search() {
-    const items = projects.map(project => ({
-      label: '$(' + (project.isWorkspace ? 'root-folder' : 'folder') + ') ' + project.name,
-      description: (project.isWorkspace ? '工作区 · ' : '') + project.host,
-      detail: project.path, project
-    }));
+    const items = projects.map(project => {
+      const host = project.host || t(project.kind === 'local' ? 'group.local' : 'group.otherRemote');
+      return {
+        label: '$(' + (project.isWorkspace ? 'root-folder' : 'folder') + ') ' + project.name,
+        description: project.isWorkspace ? t('dialog.workspaceHost', { host }) : host,
+        detail: project.path, project
+      };
+    });
     const picked = await vscode.window.showQuickPick(items, {
-      placeHolder: '输入文件夹、工作区、主机名或路径', matchOnDescription: true, matchOnDetail: true
+      placeHolder: t('dialog.search'), matchOnDescription: true, matchOnDetail: true
     });
     if (picked) await openProject(picked.project);
   }
 
   async function selectImage(webview, id) {
     const files = await vscode.window.showOpenDialog({
-      title: '选择本地图标', canSelectFiles: true, canSelectFolders: false, canSelectMany: false,
-      filters: { '图片': ['png', 'jpg', 'jpeg', 'webp'] }
+      title: t('dialog.image'), canSelectFiles: true, canSelectFolders: false, canSelectMany: false,
+      filters: { [t('dialog.imageFilter')]: ['png', 'jpg', 'jpeg', 'webp'] }
     });
     if (!files?.length) return;
     const limit = 4 * 1024 * 1024;
-    if ((await vscode.workspace.fs.stat(files[0])).size > limit) throw new Error('请选择 4 MB 以内的图片。');
+    if ((await vscode.workspace.fs.stat(files[0])).size > limit) throw new Error(t('error.imageSize'));
     const bytes = Buffer.from(await vscode.workspace.fs.readFile(files[0]));
     const type = imageType(bytes);
-    if (!type || bytes.length > limit) throw new Error('请选择 4 MB 以内的 PNG、JPEG 或 WebP 图片。');
+    if (!type || bytes.length > limit) throw new Error(t('error.imageFormat'));
     // Only the requesting view sees the original. It returns a 96px PNG thumbnail.
     await webview.postMessage({ type: 'image', id, url: 'data:image/' + type + ';base64,' + bytes.toString('base64') });
   }
@@ -177,7 +183,7 @@ async function activate(context) {
         break;
       case 'setIcon':
         if (targets().has(message.id)) {
-          await setIcon(state, message.id, message.icon);
+          await setIcon(state, message.id, message.icon, i18n);
           update(true);
         }
         break;
@@ -192,7 +198,7 @@ async function activate(context) {
     const webview = view.webview;
     webview.options = { enableScripts: true, localResourceRoots: [media] };
     const listener = webview.onDidReceiveMessage(message => {
-      receive(webview, message).catch(error => vscode.window.showErrorMessage('项目启动台：' + error.message));
+      receive(webview, message).catch(error => vscode.window.showErrorMessage(t('error.operation', { detail: error.message })));
     });
     view.onDidDispose(() => {
       views.delete(view);
@@ -200,7 +206,7 @@ async function activate(context) {
       if (dashboard === view) dashboard = undefined;
     });
     webview.html = dashboardHtml(webview.cspSource,
-      file => webview.asWebviewUri(vscode.Uri.joinPath(media, file)).toString(), sidebar);
+      file => webview.asWebviewUri(vscode.Uri.joinPath(media, file)).toString(), sidebar, i18n);
   }
 
   function showDashboard() {
@@ -209,7 +215,7 @@ async function activate(context) {
       dashboard.webview.postMessage(snapshot());
       return;
     }
-    dashboard = vscode.window.createWebviewPanel(ID + '.dashboard', '项目启动台', vscode.ViewColumn.One,
+    dashboard = vscode.window.createWebviewPanel(ID + '.dashboard', t('displayName'), vscode.ViewColumn.One,
       { retainContextWhenHidden: true });
     dashboard.iconPath = vscode.Uri.joinPath(media, 'workspaces.svg');
     attach(dashboard, false);

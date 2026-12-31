@@ -38,7 +38,7 @@
       "activitybar": [
         {
           "id": "workspaceHistoryLauncher",
-          "title": "项目启动台",
+          "title": "%displayName%",
           "icon": "media/workspaces.svg"
         }
       ]
@@ -47,7 +47,7 @@
       "workspaceHistoryLauncher": [
         {
           "id": "workspaceHistoryLauncher.projects",
-          "name": "项目启动台",
+          "name": "%displayName%",
           "type": "webview"
         }
       ]
@@ -55,57 +55,57 @@
     "commands": [
       {
         "command": "workspaceHistoryLauncher.showDashboard",
-        "title": "打开项目启动台",
+        "title": "%command.showDashboard%",
         "icon": "$(layout)",
-        "category": "项目启动台"
+        "category": "%displayName%"
       },
       {
         "command": "workspaceHistoryLauncher.openWorkspace",
-        "title": "打开工作区文件…",
-        "category": "项目启动台",
+        "title": "%command.openWorkspace%",
+        "category": "%displayName%",
         "icon": "$(root-folder-opened)"
       },
       {
         "command": "workspaceHistoryLauncher.refresh",
-        "title": "刷新项目列表",
+        "title": "%command.refresh%",
         "icon": "$(refresh)",
-        "category": "项目启动台"
+        "category": "%displayName%"
       },
       {
         "command": "workspaceHistoryLauncher.search",
-        "title": "快速查找项目…",
+        "title": "%command.search%",
         "icon": "$(search)",
-        "category": "项目启动台"
+        "category": "%displayName%"
       },
       {
         "command": "workspaceHistoryLauncher.open",
-        "title": "打开项目",
-        "category": "项目启动台"
+        "title": "%command.open%",
+        "category": "%displayName%"
       },
       {
         "command": "workspaceHistoryLauncher.pin",
-        "title": "加入收藏",
-        "category": "项目启动台"
+        "title": "%command.pin%",
+        "category": "%displayName%"
       },
       {
         "command": "workspaceHistoryLauncher.unpin",
-        "title": "取消收藏",
-        "category": "项目启动台"
+        "title": "%command.unpin%",
+        "category": "%displayName%"
       },
       {
         "command": "workspaceHistoryLauncher.hide",
-        "title": "从列表隐藏",
-        "category": "项目启动台"
+        "title": "%command.hide%",
+        "category": "%displayName%"
       },
       {
         "command": "workspaceHistoryLauncher.resetHidden",
-        "title": "恢复所有已隐藏项目",
-        "category": "项目启动台"
+        "title": "%command.resetHidden%",
+        "category": "%displayName%"
       },
       {
         "command": "workspaceHistoryLauncher.copyPath",
-        "title": "复制路径",
-        "category": "项目启动台"
+        "title": "%command.copyPath%",
+        "category": "%displayName%"
       }
     ],
     "menus": {
@@ -145,38 +145,38 @@
       ]
     },
     "configuration": {
-      "title": "项目启动台",
+      "title": "%displayName%",
       "properties": {
         "workspaceHistoryLauncher.storageFile": {
           "type": "string",
           "scope": "machine",
           "default": "",
-          "description": "VS Code globalStorage/storage.json 的自定义路径；留空时自动探测。"
+          "description": "%setting.storageFile%"
         },
         "workspaceHistoryLauncher.includeWorkspaces": {
           "type": "boolean",
           "default": true,
-          "description": "显示已保存的 .code-workspace 工作区，同时遵循本地和远程路径的显示设置。"
+          "description": "%setting.includeWorkspaces%"
         },
         "workspaceHistoryLauncher.includeLocal": {
           "type": "boolean",
           "default": true,
-          "description": "显示本地工作路径。"
+          "description": "%setting.includeLocal%"
         },
         "workspaceHistoryLauncher.includeRemoteSsh": {
           "type": "boolean",
           "default": true,
-          "description": "显示 Remote-SSH 工作路径。"
+          "description": "%setting.includeRemoteSsh%"
         },
         "workspaceHistoryLauncher.includeOtherRemotes": {
           "type": "boolean",
           "default": false,
-          "description": "显示 Dev Container、WSL 等非 SSH 远程路径。"
+          "description": "%setting.includeOtherRemotes%"
         },
         "workspaceHistoryLauncher.openInNewWindow": {
           "type": "boolean",
           "default": true,
-          "description": "点击项目时始终在新窗口打开。"
+          "description": "%setting.openInNewWindow%"
         },
         "workspaceHistoryLauncher.sortBy": {
           "type": "string",
@@ -185,29 +185,29 @@
             "name"
           ],
           "enumDescriptions": [
-            "最近使用的路径优先，当前已打开窗口排在最前。",
-            "按文件夹或工作区名称排序。"
+            "%setting.sortBy.recent%",
+            "%setting.sortBy.name%"
           ],
           "default": "recent",
-          "description": "侧边栏工作路径的排序方式。"
+          "description": "%setting.sortBy%"
         },
         "workspaceHistoryLauncher.openDashboardOnSidebarReveal": {
           "type": "boolean",
           "default": true,
-          "description": "显示项目启动台侧边栏时，在编辑区打开启动台首页。"
+          "description": "%setting.openDashboardOnSidebarReveal%"
         },
         "workspaceHistoryLauncher.watchInterval": {
           "type": "number",
           "default": 3000,
           "minimum": 1000,
-          "description": "自动检查 VS Code 历史记录变化的间隔（毫秒）。"
+          "description": "%setting.watchInterval%"
         }
       }
     },
     "colors": [
       {
         "id": "workspaceHistoryLauncher.red",
-        "description": "项目启动台分组色 · 珊瑚红",
+        "description": "%color.red.description%",
         "defaults": {
           "light": "#ce2b42",
           "dark": "#ff6476",
@@ -217,7 +217,7 @@
       },
       {
         "id": "workspaceHistoryLauncher.coral",
-        "description": "项目启动台分组色 · 朱红",
+        "description": "%color.coral.description%",
         "defaults": {
           "light": "#c54822",
           "dark": "#ff8252",
@@ -227,7 +227,7 @@
       },
       {
         "id": "workspaceHistoryLauncher.orange",
-        "description": "项目启动台分组色 · 橙色",
+        "description": "%color.orange.description%",
         "defaults": {
           "light": "#b65f00",
           "dark": "#ffa238",
@@ -237,7 +237,7 @@
       },
       {
         "id": "workspaceHistoryLauncher.gold",
-        "description": "项目启动台分组色 · 琥珀黄",
+        "description": "%color.gold.description%",
         "defaults": {
           "light": "#906f00",
           "dark": "#f3c842",
@@ -247,7 +247,7 @@
       },
       {
         "id": "workspaceHistoryLauncher.lime",
-        "description": "项目启动台分组色 · 草绿",
+        "description": "%color.lime.description%",
         "defaults": {
           "light": "#587c10",
           "dark": "#abcd52",
@@ -257,7 +257,7 @@
       },
       {
         "id": "workspaceHistoryLauncher.green",
-        "description": "项目启动台分组色 · 翠绿",
+        "description": "%color.green.description%",
         "defaults": {
           "light": "#148054",
           "dark": "#42cf86",
@@ -267,7 +267,7 @@
       },
       {
         "id": "workspaceHistoryLauncher.teal",
-        "description": "项目启动台分组色 · 青绿",
+        "description": "%color.teal.description%",
         "defaults": {
           "light": "#007e77",
           "dark": "#3cc9bd",
@@ -277,7 +277,7 @@
       },
       {
         "id": "workspaceHistoryLauncher.cyan",
-        "description": "项目启动台分组色 · 湖蓝",
+        "description": "%color.cyan.description%",
         "defaults": {
           "light": "#05769b",
           "dark": "#44bde4",
@@ -287,7 +287,7 @@
       },
       {
         "id": "workspaceHistoryLauncher.blue",
-        "description": "项目启动台分组色 · 蓝色",
+        "description": "%color.blue.description%",
         "defaults": {
           "light": "#0968d4",
           "dark": "#589fff",
@@ -297,7 +297,7 @@
       },
       {
         "id": "workspaceHistoryLauncher.indigo",
-        "description": "项目启动台分组色 · 靛蓝",
+        "description": "%color.indigo.description%",
         "defaults": {
           "light": "#5254c9",
           "dark": "#8e93ff",
@@ -307,7 +307,7 @@
       },
       {
         "id": "workspaceHistoryLauncher.purple",
-        "description": "项目启动台分组色 · 紫色",
+        "description": "%color.purple.description%",
         "defaults": {
           "light": "#8740ca",
           "dark": "#bb87ff",
@@ -317,7 +317,7 @@
       },
       {
         "id": "workspaceHistoryLauncher.magenta",
-        "description": "项目启动台分组色 · 兰紫",
+        "description": "%color.magenta.description%",
         "defaults": {
           "light": "#a2359f",
           "dark": "#df80dc",
@@ -327,7 +327,7 @@
       },
       {
         "id": "workspaceHistoryLauncher.pink",
-        "description": "项目启动台分组色 · 玫红",
+        "description": "%color.pink.description%",
         "defaults": {
           "light": "#c02c72",
           "dark": "#ff76ac",
@@ -337,7 +337,7 @@
       },
       {
         "id": "workspaceHistoryLauncher.brown",
-        "description": "项目启动台分组色 · 棕色",
+        "description": "%color.brown.description%",
         "defaults": {
           "light": "#8c5b3c",
           "dark": "#d6a278",
@@ -347,7 +347,7 @@
       },
       {
         "id": "workspaceHistoryLauncher.slate",
-        "description": "项目启动台分组色 · 蓝灰",
+        "description": "%color.slate.description%",
         "defaults": {
           "light": "#576881",
           "dark": "#a2b2ca",

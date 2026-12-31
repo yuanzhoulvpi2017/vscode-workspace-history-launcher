@@ -1,32 +1,27 @@
 'use strict';
 
+const { createI18n } = require('./i18n');
 const { contributes } = require('../package.json');
 
-const palette = contributes.colors.map(({ id, description, defaults }) => ({
-  id, key: id.split('.').pop(), label: description.split(' · ').pop(), ...defaults
+const palette = contributes.colors.map(({ id, defaults }) => ({
+  id, key: id.split('.').pop(), ...defaults
 }));
 const tones = new Map(palette.map(color => [color.key, color.id]));
-const modules = [
-  ['pinned', '收藏', 'red'],
-  ['open', '已打开', 'green'],
-  ['recent', '最近打开', 'blue'],
-  ['workspaces', '工作区', 'orange'],
-  ['local', '本地', 'teal']
-];
+const modules = { pinned: 'red', open: 'green', recent: 'blue', workspaces: 'orange', local: 'teal' };
 
 // Use distinct hues on adjacent rows and reserve the five module colors until last.
 const hostTones = [
   'purple', 'cyan', 'pink', 'lime', 'indigo', 'coral', 'magenta', 'gold', 'slate', 'brown',
-  ...modules.map(([, , tone]) => tone)
+  ...Object.values(modules)
 ];
 
 function locationKey(project) {
   return project.kind === 'local' ? 'local' : 'host:' + project.host;
 }
 
-function assignHosts(projects, previous) {
+function assignHosts(projects, previous, i18n) {
   const ids = new Set(projects.filter(p => p.kind !== 'local').map(locationKey));
-  const keys = [...ids].sort((a, b) => a.localeCompare(b, 'zh-CN', { numeric: true }));
+  const keys = [...ids].sort(new Intl.Collator(i18n.locale, { numeric: true }).compare);
   const assigned = new Map();
   const counts = new Map(hostTones.map(key => [key, 0]));
   // Two hosts first seen in separate sessions can share a saved default.
@@ -43,22 +38,24 @@ function assignHosts(projects, previous) {
     assigned.set(key, tone);
     counts.set(tone, counts.get(tone) + 1);
   }
-  return keys.map(id => [id, id.slice(5), assigned.get(id)]);
+  return keys.map(id => [id, id.slice(5) || i18n.t('group.otherRemote'), assigned.get(id)]);
 }
 
 const AUTO_KEY = 'workspaceHistoryLauncher.hostColors';
 const CUSTOM_KEY = 'workspaceHistoryLauncher.customColors';
 
 class GroupColors {
-  constructor(state) {
+  constructor(state, i18n = createI18n()) {
     this.state = state;
-    this.groups = modules;
+    this.i18n = i18n;
+    this.modules = Object.entries(modules).map(([id, tone]) => [id, i18n.t('group.' + id), tone]);
+    this.groups = this.modules;
   }
 
   async load(projects) {
     const previous = this.state.get(AUTO_KEY, {});
-    const hosts = assignHosts(projects, previous);
-    this.groups = [...modules, ...hosts];
+    const hosts = assignHosts(projects, previous, this.i18n);
+    this.groups = [...this.modules, ...hosts];
     if (!hosts.some(([id, , tone]) => previous[id] !== tone)) return;
     const additions = Object.fromEntries(hosts.map(([id, , tone]) => [id, tone]));
     return this.state.update(AUTO_KEY, { ...previous, ...additions });

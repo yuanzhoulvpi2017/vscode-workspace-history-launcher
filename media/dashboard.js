@@ -2,6 +2,9 @@
 
 const vscode = acquireVsCodeApi();
 const byId = id => document.getElementById(id);
+const locale = document.documentElement.lang;
+const t = createTranslator(JSON.parse(byId('messages').textContent));
+const { relativeTime, compare, summary, formatCount } = createFormats(locale, t);
 const search = byId('search');
 const filter = byId('filter');
 const sort = byId('sort');
@@ -64,6 +67,7 @@ function icon(name, filled = false) {
 }
 
 const projectLocation = p => p.kind === 'local' ? 'local' : 'host:' + p.host;
+const hostName = p => colors.get(projectLocation(p)).name;
 
 function groupIcon(id, project) {
   const fallback = project ? (project.isWorkspace ? 'workspaces' : 'folders') : id;
@@ -97,10 +101,10 @@ function itemMenu(project, event) {
     entry.append(icon(symbol), document.createTextNode(label));
     menu.append(entry);
   }
-  add(project.pinned ? '取消收藏' : '加入收藏', 'pinned', () => post('togglePin', project.uri));
-  add('自定义项目图标', 'palette', () => showColors(project.iconId));
-  add('复制路径', 'copy', () => post('copy', project.uri));
-  add('从列表隐藏', 'close', () => post('hide', project.uri));
+  add(project.pinned ? t('command.unpin') : t('command.pin'), 'pinned', () => post('togglePin', project.uri));
+  add(t('ui.projectIcon'), 'palette', () => showColors(project.iconId));
+  add(t('command.copyPath'), 'copy', () => post('copy', project.uri));
+  add(t('command.hide'), 'close', () => post('hide', project.uri));
   menu.hidden = false;
   const x = event.clientX || rect.left;
   const y = event.clientY || rect.bottom;
@@ -120,7 +124,7 @@ function itemMenu(project, event) {
 
 function projectActions(row, project) {
   row.addEventListener('contextmenu', event => itemMenu(project, event));
-  const more = button('更多操作', event => itemMenu(project, event), 'more');
+  const more = button(t('ui.more'), event => itemMenu(project, event), 'more');
   more.append(icon('more'));
   return more;
 }
@@ -159,18 +163,18 @@ function notify(text) {
 function showColors(id) {
   target.replaceChildren();
   const modules = el('optgroup');
-  modules.label = '分组与默认图标';
+  modules.label = t('ui.defaults');
   const hosts = el('optgroup');
-  hosts.label = '远程主机';
+  hosts.label = t('ui.hosts');
   for (const group of colors.values()) {
     const option = new Option(group.name, group.id);
     (group.id.startsWith('host:') ? hosts : modules).append(option);
   }
-  modules.append(new Option('文件夹默认图标', 'folders'));
+  modules.append(new Option(t('ui.folderIcon'), 'folders'));
   target.append(modules);
   if (hosts.childElementCount) target.append(hosts);
   const project = projects.find(p => p.iconId === id);
-  if (project) target.prepend(new Option(project.name + ' · ' + project.host, id));
+  if (project) target.prepend(new Option(project.name + ' · ' + hostName(project), id));
   target.value = id || 'pinned';
   byId('emoji').value = '';
   updatePicker();
@@ -190,7 +194,7 @@ function updatePicker() {
   }
   byId('reset-color').disabled = group?.tone === group?.defaultTone;
   byId('reset-icon').disabled = !choices[id];
-  byId('hint').textContent = 'PNG、JPEG、WebP，最大 4 MB，保存在本机';
+  byId('hint').textContent = t('ui.imageHint');
   for (const glyph of byId('symbols').children) {
     glyph.setAttribute('aria-pressed', String(choices[id]?.type === 'symbol' && choices[id].value === glyph.dataset.icon));
   }
@@ -206,8 +210,8 @@ function setIcon(icon, id = target.value) {
 function applyEmoji() {
   const value = byId('emoji').value.trim();
   if (!/\p{Extended_Pictographic}|\p{Regional_Indicator}|\u20e3/u.test(value) ||
-      [...new Intl.Segmenter('zh', { granularity: 'grapheme' }).segment(value)].length !== 1) {
-    byId('hint').textContent = '请输入一个表情，例如 🚀。';
+      [...new Intl.Segmenter(locale, { granularity: 'grapheme' }).segment(value)].length !== 1) {
+    byId('hint').textContent = t('ui.invalidEmoji');
     return;
   }
   setIcon({ type: 'emoji', value });
@@ -227,7 +231,7 @@ async function thumbnail(data) {
     ctx.drawImage(img, (img.naturalWidth - size) / 2, (img.naturalHeight - size) / 2, size, size, 0, 0, 96, 96);
     setIcon({ type: 'image', value: canvas.toDataURL('image/png') }, data.id);
   } catch {
-    byId('hint').textContent = '无法读取这张图片，请换一张。';
+    byId('hint').textContent = t('ui.invalidImage');
   }
 }
 
@@ -240,38 +244,27 @@ function matches(project) {
   if (filter.value === 'workspace' && !project.isWorkspace) return false;
   if (filter.value === 'local' && project.kind !== 'local') return false;
   if (filter.value === 'remote' && project.kind === 'local') return false;
-  const query = search.value.trim().toLocaleLowerCase();
-  return !query || [project.name, project.host, project.path].some(value => value.toLocaleLowerCase().includes(query));
+  const query = search.value.trim().toLocaleLowerCase(locale);
+  return !query || [project.name, hostName(project), project.path].some(value => value.toLocaleLowerCase(locale).includes(query));
 }
 
-const collator = new Intl.Collator('zh-CN', { numeric: true, sensitivity: 'base' });
-const compareNames = (a, b) => collator.compare(a.name, b.name);
+const compareNames = (a, b) => compare(a.name, b.name);
 const compareRecent = (a, b) => Number(b.open) - Number(a.open) || b.lastOpenedAt - a.lastOpenedAt || compareNames(a, b);
 
-function relativeTime(timestamp) {
-  if (!timestamp) return '';
-  const minutes = Math.max(0, Math.floor((Date.now() - timestamp) / 60000));
-  if (minutes < 1) return '刚刚';
-  if (minutes < 60) return minutes + ' 分钟前';
-  if (minutes < 1440) return Math.floor(minutes / 60) + ' 小时前';
-  if (minutes < 43200) return Math.floor(minutes / 1440) + ' 天前';
-  return new Date(timestamp).toLocaleDateString('zh-CN');
-}
-
 function card(project) {
-  const location = project.kind === 'local' ? 'local' : 'host:' + project.host;
+  const location = projectLocation(project);
   const node = el('article', 'card');
-  const open = button('打开' + (project.isWorkspace ? '工作区 ' : '文件夹 ') + project.path,
+  const open = button(t(project.isWorkspace ? 'ui.openWorkspacePath' : 'ui.openFolderPath', { path: project.path }),
     () => post('open', project.uri), 'launch');
   const title = el('span', 'card-title');
   title.append(projectIcon(project));
   title.append(el('span', 'name', project.name));
   const meta = el('span', 'meta');
   const host = tint(el('span', 'host'), location);
-  host.append(el('span', 'dot'), el('span', 'name', project.host));
+  host.append(el('span', 'dot'), el('span', 'name', hostName(project)));
   meta.append(host);
   if (project.open) {
-    const status = tint(el('span', 'live', '已打开'), 'open');
+    const status = tint(el('span', 'live', t('group.open')), 'open');
     status.prepend(el('span', 'dot'));
     meta.append(status);
   } else {
@@ -281,11 +274,11 @@ function card(project) {
   node.append(open);
 
   const actions = el('div', 'actions');
-  const favorite = tint(button(project.pinned ? '取消收藏' : '收藏',
+  const favorite = tint(button(project.pinned ? t('command.unpin') : t('command.pin'),
     () => post('togglePin', project.uri), 'favorite'), 'pinned');
   favorite.setAttribute('aria-pressed', String(project.pinned));
   favorite.append(icon('pinned', project.pinned));
-  const copy = button('复制路径', () => post('copy', project.uri));
+  const copy = button(t('command.copyPath'), () => post('copy', project.uri));
   copy.append(icon('copy'));
   actions.append(copy, projectActions(node, project), favorite);
   node.append(actions);
@@ -300,21 +293,21 @@ function groupProjects(visible) {
 }
 
 const emptyText = {
-  pinned: '点击爱心或右键项目，将它加入收藏。',
-  workspaces: '打开已保存的 .code-workspace 文件后，会在这里显示。',
-  open: '当前没有已打开的路径。',
-  recent: '暂无最近打开的记录。'
+  pinned: t('ui.emptyPinned'),
+  workspaces: t('ui.emptyWorkspaces'),
+  open: t('ui.emptyOpen'),
+  recent: t('ui.emptyRecent')
 };
 
 function addGroup(id, items) {
   const { name } = colors.get(id);
   const section = tint(el('section', 'section'), id);
   const header = el('header', 'section-head');
-  const color = button('调整「' + name + '」的外观', () => showColors(id), 'disc');
+  const color = button(t('ui.customizeGroup', { name }), () => showColors(id), 'disc');
   color.append(groupIcon(id));
   const label = el('h2', '', name);
   label.title = name;
-  header.append(color, label, el('span', 'count', items.length));
+  header.append(color, label, el('span', 'count', formatCount(items.length)));
   section.append(header);
   const grid = el('div', 'grid');
   if (!items.length) grid.append(el('div', 'placeholder', emptyText[id]));
@@ -323,7 +316,7 @@ function addGroup(id, items) {
   content.append(section);
 
   const shortcut = ['pinned', 'open', 'recent', 'workspaces'].includes(id);
-  const nav = tint(button('跳转到 ' + name + '，右键调整外观', () => {
+  const nav = tint(button(t('ui.jump', { name }), () => {
     section.scrollIntoView({ behavior: reduceMotion.matches ? 'instant' : 'smooth', block: 'start' });
     activate(nav);
   }, shortcut ? 'shortcut' : 'location'), id);
@@ -331,7 +324,7 @@ function addGroup(id, items) {
     event.preventDefault();
     showColors(id);
   });
-  nav.append(disc(id), el('span', 'nav-label', name), el('span', 'nav-count', items.length));
+  nav.append(disc(id), el('span', 'nav-label', name), el('span', 'nav-count', formatCount(items.length)));
   byId(shortcut ? 'modules' : 'locations').append(nav);
   navigation.push({ nav, section, id });
 }
@@ -367,9 +360,9 @@ function updateNavigation() {
 
 function miniItem(project) {
   const row = el('div', 'mini-item');
-  const open = button(project.host + ' · ' + project.path, () => post('open', project.uri), 'mini-open');
+  const open = button(hostName(project) + ' · ' + project.path, () => post('open', project.uri), 'mini-open');
   const title = el('span', 'mini-label');
-  title.append(el('span', 'name', project.name), el('span', 'mini-path', project.host + ' · ' + project.path));
+  title.append(el('span', 'name', project.name), el('span', 'mini-path', hostName(project) + ' · ' + project.path));
   open.append(projectIcon(project), title);
   if (project.open) open.append(tint(el('span', 'dot'), 'open'));
   if (project.pinned) {
@@ -392,7 +385,7 @@ function renderSidebar(visible, groups) {
   const modules = byId('modules');
   const locations = byId('locations');
   if (search.value.trim()) {
-    content.append(miniList(visible.sort(sort.value === 'name' ? compareNames : compareRecent), '没有匹配的项目'));
+    content.append(miniList(visible.sort(sort.value === 'name' ? compareNames : compareRecent), t('ui.noMatches')));
     byId('locations-title').hidden = true;
     return;
   }
@@ -401,7 +394,7 @@ function renderSidebar(visible, groups) {
     const { name } = colors.get(id);
     const shortcut = id !== 'local' && !id.startsWith('host:');
     const isOpen = shortcut ? selection === id : expanded.has(id);
-    const nav = tint(button(name + ' · ' + items.length + '，右键自定义外观', () => {
+    const nav = tint(button(t('ui.groupHint', { name, count: formatCount(items.length) }), () => {
       if (shortcut) selection = isOpen ? '' : id;
       else if (isOpen) expanded.delete(id);
       else expanded.add(id);
@@ -413,13 +406,13 @@ function renderSidebar(visible, groups) {
       current?.scrollIntoView({ block: 'nearest' });
     }, shortcut ? 'shortcut' : 'location'), id);
     nav.setAttribute('aria-expanded', String(isOpen));
-    nav.append(disc(id), el('span', 'nav-label', name), el('span', 'nav-count', items.length));
+    nav.append(disc(id), el('span', 'nav-label', name), el('span', 'nav-count', formatCount(items.length)));
     nav.addEventListener('contextmenu', e => { e.preventDefault(); showColors(id); });
     if (shortcut) {
       modules.append(nav);
       if (isOpen) {
         const heading = tint(el('div', 'mini-heading'), id);
-        const edit = button('自定义外观', () => showColors(id));
+        const edit = button(t('ui.customize'), () => showColors(id));
         edit.append(icon('palette'));
         heading.append(el('strong', '', name), edit);
         content.append(heading, miniList(items, emptyText[id]));
@@ -431,7 +424,7 @@ function renderSidebar(visible, groups) {
     }
   }
   byId('locations-title').hidden = !locations.childElementCount;
-  if (!projects.length) content.append(el('div', 'mini-empty', '暂无历史项目，可先打开一个工作区。'));
+  if (!projects.length) content.append(el('div', 'mini-empty', t('ui.emptySidebar')));
 }
 
 const savedView = vscode.getState?.() || {};
@@ -448,7 +441,7 @@ function render() {
   byId('item-menu').hidden = true;
   const visible = projects.filter(matches);
   const hosts = [...colors.keys()].filter(id => id.startsWith('host:')).length;
-  byId('summary').textContent = projects.length + ' 个项目 · ' + hosts + ' 台远程主机';
+  byId('summary').textContent = summary(projects.length, hosts);
   navigation = [];
   content.replaceChildren();
   byId('modules').replaceChildren();
@@ -456,7 +449,7 @@ function render() {
   if (picker.open) updatePicker();
   if (sidebar) return renderSidebar(visible, groupProjects(visible));
   if (!visible.length) {
-    content.append(el('div', 'placeholder', projects.length ? '没有匹配的项目' : '暂时没有读取到项目记录'));
+    content.append(el('div', 'placeholder', projects.length ? t('ui.noMatches') : t('ui.emptyHistory')));
   }
   for (const [id, items] of groupProjects(visible)) {
     if (id !== 'recent') items.sort(sort.value === 'name' ? compareNames : compareRecent);
@@ -483,7 +476,7 @@ for (const glyph of byId('symbols').children) {
   glyph.addEventListener('click', () => setIcon({ type: 'symbol', value: glyph.dataset.icon }));
 }
 for (const value of ['🚀', '💻', '🧪', '🛠️', '🎨', '🌱', '⭐']) {
-  const preset = button('使用 ' + value, () => setIcon({ type: 'emoji', value }));
+  const preset = button(t('ui.useEmoji', { emoji: value }), () => setIcon({ type: 'emoji', value }));
   preset.textContent = value;
   byId('emoji-presets').append(preset);
 }
@@ -522,7 +515,7 @@ document.addEventListener('keydown', event => {
 window.addEventListener('message', event => {
   const data = event.data;
   if (data.type === 'image') return thumbnail(data);
-  if (data.type === 'copied') return notify('路径已复制');
+  if (data.type === 'copied') return notify(t('ui.copied'));
   if (data.type !== 'projects' && data.type !== 'appearance') return;
   colors = new Map(data.colors.map(group => [group.id, group]));
   choices = data.icons || {};
