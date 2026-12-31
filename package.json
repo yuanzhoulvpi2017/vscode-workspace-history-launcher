@@ -1,0 +1,373 @@
+{
+  "name": "workspace-history-launcher",
+  "displayName": "%displayName%",
+  "description": "%description%",
+  "version": "0.1.0",
+  "publisher": "local-huzheng",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "项目管理",
+    "启动台",
+    "工作区",
+    "Remote SSH",
+    "project manager",
+    "project launcher",
+    "recent projects",
+    "multi-root workspace",
+    "favorites"
+  ],
+  "main": "./extension.js",
+  "extensionKind": [
+    "ui"
+  ],
+  "activationEvents": [
+    "onView:workspaceHistoryLauncher.projects"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "package": "node -e \"require('node:fs').mkdirSync('dist', { recursive: true })\" && npx @vscode/vsce package --no-dependencies --githubBranch main --out dist/"
+  },
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "workspaceHistoryLauncher",
+          "title": "项目启动台",
+          "icon": "media/workspaces.svg"
+        }
+      ]
+    },
+    "views": {
+      "workspaceHistoryLauncher": [
+        {
+          "id": "workspaceHistoryLauncher.projects",
+          "name": "项目启动台",
+          "type": "webview"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "workspaceHistoryLauncher.showDashboard",
+        "title": "打开项目启动台",
+        "icon": "$(layout)",
+        "category": "项目启动台"
+      },
+      {
+        "command": "workspaceHistoryLauncher.openWorkspace",
+        "title": "打开工作区文件…",
+        "category": "项目启动台",
+        "icon": "$(root-folder-opened)"
+      },
+      {
+        "command": "workspaceHistoryLauncher.refresh",
+        "title": "刷新项目列表",
+        "icon": "$(refresh)",
+        "category": "项目启动台"
+      },
+      {
+        "command": "workspaceHistoryLauncher.search",
+        "title": "快速查找项目…",
+        "icon": "$(search)",
+        "category": "项目启动台"
+      },
+      {
+        "command": "workspaceHistoryLauncher.open",
+        "title": "打开项目",
+        "category": "项目启动台"
+      },
+      {
+        "command": "workspaceHistoryLauncher.pin",
+        "title": "加入收藏",
+        "category": "项目启动台"
+      },
+      {
+        "command": "workspaceHistoryLauncher.unpin",
+        "title": "取消收藏",
+        "category": "项目启动台"
+      },
+      {
+        "command": "workspaceHistoryLauncher.hide",
+        "title": "从列表隐藏",
+        "category": "项目启动台"
+      },
+      {
+        "command": "workspaceHistoryLauncher.resetHidden",
+        "title": "恢复所有已隐藏项目",
+        "category": "项目启动台"
+      },
+      {
+        "command": "workspaceHistoryLauncher.copyPath",
+        "title": "复制路径",
+        "category": "项目启动台"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "workspaceHistoryLauncher.showDashboard",
+          "when": "view == workspaceHistoryLauncher.projects",
+          "group": "navigation@0"
+        },
+        {
+          "command": "workspaceHistoryLauncher.refresh",
+          "when": "view == workspaceHistoryLauncher.projects",
+          "group": "navigation@2"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "workspaceHistoryLauncher.open",
+          "when": "false"
+        },
+        {
+          "command": "workspaceHistoryLauncher.hide",
+          "when": "false"
+        },
+        {
+          "command": "workspaceHistoryLauncher.pin",
+          "when": "false"
+        },
+        {
+          "command": "workspaceHistoryLauncher.unpin",
+          "when": "false"
+        },
+        {
+          "command": "workspaceHistoryLauncher.copyPath",
+          "when": "false"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "项目启动台",
+      "properties": {
+        "workspaceHistoryLauncher.storageFile": {
+          "type": "string",
+          "scope": "machine",
+          "default": "",
+          "description": "VS Code globalStorage/storage.json 的自定义路径；留空时自动探测。"
+        },
+        "workspaceHistoryLauncher.includeWorkspaces": {
+          "type": "boolean",
+          "default": true,
+          "description": "显示已保存的 .code-workspace 工作区，同时遵循本地和远程路径的显示设置。"
+        },
+        "workspaceHistoryLauncher.includeLocal": {
+          "type": "boolean",
+          "default": true,
+          "description": "显示本地工作路径。"
+        },
+        "workspaceHistoryLauncher.includeRemoteSsh": {
+          "type": "boolean",
+          "default": true,
+          "description": "显示 Remote-SSH 工作路径。"
+        },
+        "workspaceHistoryLauncher.includeOtherRemotes": {
+          "type": "boolean",
+          "default": false,
+          "description": "显示 Dev Container、WSL 等非 SSH 远程路径。"
+        },
+        "workspaceHistoryLauncher.openInNewWindow": {
+          "type": "boolean",
+          "default": true,
+          "description": "点击项目时始终在新窗口打开。"
+        },
+        "workspaceHistoryLauncher.sortBy": {
+          "type": "string",
+          "enum": [
+            "recent",
+            "name"
+          ],
+          "enumDescriptions": [
+            "最近使用的路径优先，当前已打开窗口排在最前。",
+            "按文件夹或工作区名称排序。"
+          ],
+          "default": "recent",
+          "description": "侧边栏工作路径的排序方式。"
+        },
+        "workspaceHistoryLauncher.openDashboardOnSidebarReveal": {
+          "type": "boolean",
+          "default": true,
+          "description": "显示项目启动台侧边栏时，在编辑区打开启动台首页。"
+        },
+        "workspaceHistoryLauncher.watchInterval": {
+          "type": "number",
+          "default": 3000,
+          "minimum": 1000,
+          "description": "自动检查 VS Code 历史记录变化的间隔（毫秒）。"
+        }
+      }
+    },
+    "colors": [
+      {
+        "id": "workspaceHistoryLauncher.red",
+        "description": "项目启动台分组色 · 珊瑚红",
+        "defaults": {
+          "light": "#ce2b42",
+          "dark": "#ff6476",
+          "highContrast": "#ff6476",
+          "highContrastLight": "#ce2b42"
+        }
+      },
+      {
+        "id": "workspaceHistoryLauncher.coral",
+        "description": "项目启动台分组色 · 朱红",
+        "defaults": {
+          "light": "#c54822",
+          "dark": "#ff8252",
+          "highContrast": "#ff8252",
+          "highContrastLight": "#c54822"
+        }
+      },
+      {
+        "id": "workspaceHistoryLauncher.orange",
+        "description": "项目启动台分组色 · 橙色",
+        "defaults": {
+          "light": "#b65f00",
+          "dark": "#ffa238",
+          "highContrast": "#ffa238",
+          "highContrastLight": "#b65f00"
+        }
+      },
+      {
+        "id": "workspaceHistoryLauncher.gold",
+        "description": "项目启动台分组色 · 琥珀黄",
+        "defaults": {
+          "light": "#906f00",
+          "dark": "#f3c842",
+          "highContrast": "#f3c842",
+          "highContrastLight": "#906f00"
+        }
+      },
+      {
+        "id": "workspaceHistoryLauncher.lime",
+        "description": "项目启动台分组色 · 草绿",
+        "defaults": {
+          "light": "#587c10",
+          "dark": "#abcd52",
+          "highContrast": "#abcd52",
+          "highContrastLight": "#587c10"
+        }
+      },
+      {
+        "id": "workspaceHistoryLauncher.green",
+        "description": "项目启动台分组色 · 翠绿",
+        "defaults": {
+          "light": "#148054",
+          "dark": "#42cf86",
+          "highContrast": "#42cf86",
+          "highContrastLight": "#148054"
+        }
+      },
+      {
+        "id": "workspaceHistoryLauncher.teal",
+        "description": "项目启动台分组色 · 青绿",
+        "defaults": {
+          "light": "#007e77",
+          "dark": "#3cc9bd",
+          "highContrast": "#3cc9bd",
+          "highContrastLight": "#007e77"
+        }
+      },
+      {
+        "id": "workspaceHistoryLauncher.cyan",
+        "description": "项目启动台分组色 · 湖蓝",
+        "defaults": {
+          "light": "#05769b",
+          "dark": "#44bde4",
+          "highContrast": "#44bde4",
+          "highContrastLight": "#05769b"
+        }
+      },
+      {
+        "id": "workspaceHistoryLauncher.blue",
+        "description": "项目启动台分组色 · 蓝色",
+        "defaults": {
+          "light": "#0968d4",
+          "dark": "#589fff",
+          "highContrast": "#589fff",
+          "highContrastLight": "#0968d4"
+        }
+      },
+      {
+        "id": "workspaceHistoryLauncher.indigo",
+        "description": "项目启动台分组色 · 靛蓝",
+        "defaults": {
+          "light": "#5254c9",
+          "dark": "#8e93ff",
+          "highContrast": "#8e93ff",
+          "highContrastLight": "#5254c9"
+        }
+      },
+      {
+        "id": "workspaceHistoryLauncher.purple",
+        "description": "项目启动台分组色 · 紫色",
+        "defaults": {
+          "light": "#8740ca",
+          "dark": "#bb87ff",
+          "highContrast": "#bb87ff",
+          "highContrastLight": "#8740ca"
+        }
+      },
+      {
+        "id": "workspaceHistoryLauncher.magenta",
+        "description": "项目启动台分组色 · 兰紫",
+        "defaults": {
+          "light": "#a2359f",
+          "dark": "#df80dc",
+          "highContrast": "#df80dc",
+          "highContrastLight": "#a2359f"
+        }
+      },
+      {
+        "id": "workspaceHistoryLauncher.pink",
+        "description": "项目启动台分组色 · 玫红",
+        "defaults": {
+          "light": "#c02c72",
+          "dark": "#ff76ac",
+          "highContrast": "#ff76ac",
+          "highContrastLight": "#c02c72"
+        }
+      },
+      {
+        "id": "workspaceHistoryLauncher.brown",
+        "description": "项目启动台分组色 · 棕色",
+        "defaults": {
+          "light": "#8c5b3c",
+          "dark": "#d6a278",
+          "highContrast": "#d6a278",
+          "highContrastLight": "#8c5b3c"
+        }
+      },
+      {
+        "id": "workspaceHistoryLauncher.slate",
+        "description": "项目启动台分组色 · 蓝灰",
+        "defaults": {
+          "light": "#576881",
+          "dark": "#a2b2ca",
+          "highContrast": "#a2b2ca",
+          "highContrastLight": "#576881"
+        }
+      }
+    ]
+  },
+  "icon": "media/icon.png",
+  "galleryBanner": {
+    "color": "#101d46",
+    "theme": "dark"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yuanzhoulvpi2017/vscode-workspace-history-launcher.git"
+  },
+  "homepage": "https://github.com/yuanzhoulvpi2017/vscode-workspace-history-launcher#readme",
+  "bugs": {
+    "url": "https://github.com/yuanzhoulvpi2017/vscode-workspace-history-launcher/issues"
+  }
+}

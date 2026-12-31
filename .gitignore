@@ -1,0 +1,25 @@
+# Local packages, build output and test runs
+node_modules/
+dist/
+out/
+coverage/
+.vscode-test*/
+*.vsix
+*.vsix.zip
+*.log
+
+# Local settings
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/launch.json
+.env
+.env.*
+!.env.example
+
+# Keep local screenshots out of the repository.
+/screenshots/
+/docs/**/*.png
+/docs/**/*.jpg
+/docs/**/*.jpeg
+/docs/**/*.webp

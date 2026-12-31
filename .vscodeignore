@@ -1,0 +1,14 @@
+**
+!package.json
+!package.nls.json
+!package.nls.zh-cn.json
+!README.md
+!README.en.md
+!CHANGELOG.md
+!LICENSE
+!extension.js
+!src/**/*.js
+!media/*.js
+!media/*.css
+!media/icon.png
+!media/workspaces.svg
