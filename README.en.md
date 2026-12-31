@@ -1,18 +1,18 @@
-# Project Launchpad
+# Workspace History Launchpad
 
 [简体中文](README.md) · English
 
 Search local folders, Remote-SSH projects, and multi-root workspaces from a single VS Code sidebar.
 
-Project Launchpad builds a project list from your VS Code history. Enter part of a name, host, or path to see where each project lives and whether it’s already open. Host labels and colors help you distinguish folders that share a name across machines. Projects open in a new window by default, so you can keep your current work in view.
+Workspace History Launchpad builds a project list from your VS Code history. Enter part of a name, host, or path to see where each project lives and whether it’s already open. Host labels and colors help you distinguish folders that share a name across machines. Projects open in a new window by default, so you can keep your current work in view.
 
 ## Quick start
 
-1. Select the Project Launchpad icon in the VS Code Activity Bar to see your projects.
+1. Select the Workspace History Launchpad icon in the VS Code Activity Bar to see your projects.
 2. Press `/` to focus the search box, or expand a host to browse its projects. Press `Esc` to clear the search.
 3. Select a project to open it. If a workspace is missing from your history, use **Open Workspace** to select a saved `.code-workspace` file. VS Code loads its folders and settings together.
 
-Project Launchpad follows the VS Code display language. It supports English and Simplified Chinese and uses English for other languages. To switch, run **Configure Display Language** in the Command Palette, select a language, and restart VS Code when prompted. Your favorites, host names, and custom icons stay the same.
+Workspace History Launchpad follows the VS Code display language. It supports English and Simplified Chinese and uses English for other languages. To switch, run **Configure Display Language** in the Command Palette, select a language, and restart VS Code when prompted. Your favorites, host names, and custom icons stay the same.
 
 ## Organize your projects
 
@@ -43,7 +43,7 @@ Search for `workspaceHistoryLauncher` in Settings. For a sidebar-only workflow, 
 
 ## Data and privacy
 
-Project Launchpad reads `globalStorage/storage.json` and `workspaceStorage/*/workspace.json` in your local VS Code user directory. It estimates recent activity from window records and file timestamps, so the order may differ from VS Code’s **Open Recent** list.
+Workspace History Launchpad reads `globalStorage/storage.json` and `workspaceStorage/*/workspace.json` in your local VS Code user directory. It estimates recent activity from window records and file timestamps, so the order may differ from VS Code’s **Open Recent** list.
 
 Favorites, hidden items, and appearance settings stay on your device. The extension builds its list locally without scanning remote servers or uploading project lists or icons. VS Code handles the connection when you open a remote project.
 
